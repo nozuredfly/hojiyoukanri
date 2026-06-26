@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>圃場管理アプリ</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="圃場管理">
+<style>
+  /* ===== TOKENS ===== */
+  :root {
+    --bg: #f5f7f2;
+    --surface: #ffffff;
+    --surface2: #eef1e8;
+    --border: #d4dbc8;
+    --text: #1e2b14;
+    --text2: #5a6e45;
+    --accent: #3d7a2b;
+    --accent2: #5aab3f;
+    --red: #c0392b;
+    --red-light: #fdecea;
+    --green: #2ecc71;
+    --green-light: #e8f8ef;
+    --blue: #2980b9;
+    --blue-light: #eaf4fb;
+    --none-bg: #e8ecdf;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+    --shadow-lg: 0 4px 20px rgba(0,0,0,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, 'Hiragino Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* ===== HEADER ===== */
+  .app-header {
+    background: var(--accent);
+    color: #fff;
+    padding: 14px 16px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow);
+  }
+  .app-header .back-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: #fff;
+    border-radius: 50%;
+    width: 34px; height: 34px;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .app-header h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    flex: 1;
+  }
+  .app-header .date-badge {
+    font-size: 11px;
+    background: rgba(255,255,255,0.2);
+    padding: 3px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  /* ===== PAGE SYSTEM ===== */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ===== HOME ===== */
+  .home-body { padding: 20px 16px; }
+
+  .today-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--accent);
+  }
+  .today-card .label {
+    font-size: 11px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .today-card .status-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .today-card .no-data {
+    color: var(--text2);
+    font-size: 14px;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .tag.blue { background: var(--blue-light); color: var(--blue); }
+  .tag.green { background: var(--green-light); color: #1a8c4e; }
+  .tag.red { background: var(--red-light); color: var(--red); }
+  .tag.gray { background: var(--none-bg); color: var(--text2); }
+
+  .alert-banner {
+    background: var(--red-light);
+    border: 1px solid #f5c6c1;
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    color: var(--red);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .menu-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 12px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: transform 0.1s, box-shadow 0.1s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .menu-btn:active { transform: scale(0.97); box-shadow: none; }
+  .menu-btn .icon { font-size: 28px; }
+  .menu-btn .label { font-size: 14px; font-weight: 600; color: var(--text); }
+  .menu-btn .sub { font-size: 11px; color: var(--text2); }
+  .menu-btn.primary { background: var(--accent); border-color: var(--accent); }
+  .menu-btn.primary .label, .menu-btn.primary .sub { color: #fff; }
+
+  .area-summary-list { display: flex; flex-direction: column; gap: 8px; }
+  .area-summary-item {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+  }
+  .area-summary-item .area-name { font-size: 14px; font-weight: 700; }
+  .area-summary-item .area-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+
+  /* ===== REPORT ===== */
+  .report-body { padding: 16px; }
+  .report-body textarea {
+    width: 100%;
+    height: 180px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-size: 15px;
+    background: var(--surface);
+    color: var(--text);
+    resize: vertical;
+    line-height: 1.6;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 4px;
+  }
+  .report-body textarea:focus { border-color: var(--accent); }
+  .hint-box {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+  .hint-box b { color: var(--accent); }
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-primary:active { background: #2d5a1f; }
+  .btn-secondary {
+    width: 100%;
+    background: var(--surface);
+    color: var(--text2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  .preview-result {
+    margin-top: 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  .preview-result h3 { font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+  .preview-area-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .preview-area-row:last-child { border-bottom: none; }
+  .preview-area-row .area-nm { font-size: 14px; font-weight: 700; }
+  .preview-nums { font-size: 13px; color: var(--text2); }
+
+  /* ===== MAP ===== */
+  .map-body { padding: 16px; }
+
+  .history-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .history-selector label { font-size: 13px; color: var(--text2); flex-shrink: 0; }
+  .history-selector select {
+    flex: 1;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 14px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+
+  .legend-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); }
+  .legend-dot { width: 16px; height: 16px; border-radius: 50%; }
+  .legend-dot.blue { background: var(--blue); }
+  .legend-dot.green { background: var(--green); }
+  .legend-dot.red { background: var(--red); }
+  .legend-dot.none { background: var(--none-bg); border: 1px solid var(--border); }
+
+  .area-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .area-card.has-alert { border-left: 4px solid var(--red); }
+  .area-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .area-card-header h3 { font-size: 16px; font-weight: 800; }
+  .area-stats { font-size: 12px; color: var(--text2); }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .field-item {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1.5px solid transparent;
+    transition: transform 0.1s;
+    cursor: default;
+  }
+  .field-item.blue { background: var(--blue); color: #fff; border-color: #1a6fa0; }
+  .field-item.green { background: var(--green); color: #fff; border-color: #22a55e; }
+  .field-item.red { background: var(--red); color: #fff; border-color: #992d22; }
+  .field-item.none { background: var(--none-bg); color: var(--text2); border-color: var(--border); }
+
+  /* ===== HISTORY ===== */
+  .history-body { padding: 16px; }
+  .history-empty { text-align: center; padding: 40px 20px; color: var(--text2); font-size: 14px; }
+  .history-date-group { margin-bottom: 20px; }
+  .history-date-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text2);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    padding: 4px 0;
+    border-bottom: 2px solid var(--border);
+  }
+  .history-card {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+  }
+  .history-card:active { opacity: 0.8; }
+  .history-card-row { display: flex; justify-content: space-between; align-items: center; }
+  .history-area-name { font-size: 14px; font-weight: 700; }
+  .history-nums { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+  /* ===== SETTINGS ===== */
+  .settings-body { padding: 16px; }
+  .settings-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 16px 0 8px;
+  }
+  .area-setting-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .area-setting-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .area-name-input {
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    width: 120px;
+    outline: none;
+    border-bottom: 2px solid var(--border);
+    padding: 2px 4px;
+  }
+  .area-name-input:focus { border-bottom-color: var(--accent); }
+  .delete-area-btn {
+    background: var(--red-light);
+    color: var(--red);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .fields-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .field-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .field-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .field-chip .remove-field {
+    background: none;
+    border: none;
+    color: var(--red);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0;
+    line-height: 1;
+  }
+  .add-field-row { display: flex; gap: 8px; }
+  .add-field-input {
+    flex: 1;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 14px;
+    background: var(--surface);
+    outline: none;
+  }
+  .add-field-input:focus { border-color: var(--accent); }
+  .add-field-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .add-area-btn {
+    width: 100%;
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text2);
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .add-area-btn:active { background: var(--surface2); }
+
+  .save-settings-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 16px;
+    margin-bottom: 30px;
+  }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: #1e2b14;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 1000;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+    box-shadow: var(--shadow-lg);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ===== NAV ===== */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 99;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0 12px;
+    font-size: 10px;
+    color: var(--text2);
+    cursor: pointer;
+    border: none;
+    background: none;
+    gap: 3px;
+    font-weight: 600;
+  }
+  .nav-item .nav-icon { font-size: 22px; }
+  .nav-item.active { color: var(--accent); }
+
+  .page-pad { padding-bottom: 70px; }
+
+  /* ===== SCROLLABLE ===== */
+  .scroll-body { overflow-y: auto; }
+
+  /* PWA safe area */
+  @supports (padding-bottom: env(safe-area-inset-bottom)) {
+    .bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ====== HOME ====== -->
+<div id="page-home" class="page active">
+  <div class="app-header">
+    <h1>🌾 圃場管理アプリ</h1>
+    <span class="date-badge" id="header-date"></span>
+  </div>
+  <div class="home-body page-pad">
+    <div id="alert-banner" class="alert-banner" style="display:none">
+      ⚠️ 本日のアラートあり
+    </div>
+    <div class="today-card">
+      <div class="label">本日の作業状況</div>
+      <div class="status-row" id="today-status">
+        <span class="no-data">日報未登録</span>
+      </div>
+    </div>
+    <div class="menu-grid">
+      <button class="menu-btn primary" onclick="showPage('report')">
+        <span class="icon">📋</span>
+        <span class="label">日報を入力</span>
+        <span class="sub">LINEから貼り付け</span>
+      </button>
+      <button class="menu-btn" onclick="showPage('map')">
+        <span class="icon">🗺️</span>
+        <span class="label">圃場マップ</span>
+        <span class="sub">色分け表示</span>
+      </button>
+      <button class="menu-btn" onclick="showPage('history')">
+        <span class="icon">📅</span>
+        <span class="label">履歴</span>
+        <span class="sub">過去の記録</span>
+      </button>
+      <button class="menu-btn" onclick="showPage('settings')">
+        <span class="icon">⚙️</span>
+        <span class="label">設定</span>
+        <span class="sub">地区・圃場編集</span>
+      </button>
+    </div>
+    <div class="area-summary-list" id="area-summary-list"></div>
+  </div>
+</div>
+
+<!-- ====== REPORT ====== -->
+<div id="page-report" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="showPage('home')">←</button>
+    <h1>日報入力</h1>
+  </div>
+  <div class="report-body page-pad">
+    <div class="hint-box">
+      <b>📌 解析ルール</b><br>
+      ・地区名＋番号 →「訪問済（青）」<br>
+      ・地区名＋「全部」→「全圃場 訪問済（青）」<br>
+      ・🌱 の直前の番号 →「緑色」<br>
+      ・「以上」を含む →「全圃場アラート（赤）」
+    </div>
+    <textarea id="reportText" placeholder="例：&#10;赤羽根 1 2 3&#10;和地 全部&#10;伊良湖 7 🌱&#10;以上"></textarea>
+    <button class="btn-primary" onclick="processReport()">✅ 解析して保存</button>
+    <div id="preview-result" style="display:none" class="preview-result">
+      <h3>📊 解析プレビュー</h3>
+      <div id="preview-content"></div>
+    </div>
+    <button class="btn-secondary" onclick="showPage('home')">キャンセル</button>
+  </div>
+</div>
+
+<!-- ====== MAP ====== -->
+<div id="page-map" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="showPage('home')">←</button>
+    <h1>圃場マップ</h1>
+  </div>
+  <div class="map-body page-pad">
+    <div class="history-selector">
+      <label>📅 日付：</label>
+      <select id="map-date-select" onchange="renderFieldMap()"></select>
+    </div>
+    <div class="legend-row">
+      <div class="legend-item"><div class="legend-dot blue"></div>訪問済</div>
+      <div class="legend-item"><div class="legend-dot green"></div>緑フラグ</div>
+      <div class="legend-item"><div class="legend-dot red"></div>アラート</div>
+      <div class="legend-item"><div class="legend-dot none"></div>未訪問</div>
+    </div>
+    <div id="field-map"></div>
+  </div>
+</div>
+
+<!-- ====== HISTORY ====== -->
+<div id="page-history" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="showPage('home')">←</button>
+    <h1>履歴</h1>
+  </div>
+  <div class="history-body page-pad" id="history-body"></div>
+</div>
+
+<!-- ====== SETTINGS ====== -->
+<div id="page-settings" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="showPage('home')">←</button>
+    <h1>地区・圃場の設定</h1>
+  </div>
+  <div class="settings-body page-pad">
+    <div class="settings-section-title">登録地区</div>
+    <div id="area-list"></div>
+    <div id="add-area-row" class="add-field-row" style="margin-bottom:8px;display:none">
+      <input id="new-area-name" class="add-field-input" type="text" placeholder="地区名を入力（例：若戸）">
+      <button class="add-field-btn" onclick="confirmAddArea()">追加</button>
+    </div>
+    <button class="add-area-btn" onclick="toggleAddAreaRow()">＋ 地区を追加</button>
+    <button class="save-settings-btn" onclick="saveSettings()">💾 設定を保存</button>
+  </div>
+</div>
+
+<!-- ====== BOTTOM NAV ====== -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-home" onclick="showPage('home')">
+    <span class="nav-icon">🏠</span>ホーム
+  </button>
+  <button class="nav-item" id="nav-report" onclick="showPage('report')">
+    <span class="nav-icon">📋</span>日報
+  </button>
+  <button class="nav-item" id="nav-map" onclick="showPage('map')">
+    <span class="nav-icon">🗺️</span>マップ
+  </button>
+  <button class="nav-item" id="nav-history" onclick="showPage('history')">
+    <span class="nav-icon">📅</span>履歴
+  </button>
+  <button class="nav-item" id="nav-settings" onclick="showPage('settings')">
+    <span class="nav-icon">⚙️</span>設定
+  </button>
+</nav>
+
+<!-- ====== TOAST ====== -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA =====
+const DEFAULT_DATA = {
+  year: 2026,
+  areas: {
+    "赤羽根": { fields: [1,2,3,4,5], history: {} },
+    "和地":   { fields: [1,2,3,4,5,6], history: {} },
+    "伊良湖": { fields: [1,2,3,4,5,6,7,8,9], history: {} }
+  },
+  global_alert_history: {}
+};
+
+let appData;
+
+// ===== STORAGE =====
+function loadData() {
+  try {
+    const raw = localStorage.getItem('hojyo-app-v2');
+    if (raw) {
+      appData = JSON.parse(raw);
+    } else {
+      appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+  } catch(e) {
+    appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  }
+}
+
+function saveData() {
+  try {
+    localStorage.setItem('hojyo-app-v2', JSON.stringify(appData));
+  } catch(e) {
+    showToast('⚠️ 保存に失敗しました');
+  }
+}
+
+// ===== UTILS =====
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const p = d.split('-');
+  return `${p[0]}年${parseInt(p[1])}月${parseInt(p[2])}日`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===== PAGE NAVIGATION =====
+const PAGE_IDS = ['home','report','map','history','settings'];
+
+function showPage(id) {
+  PAGE_IDS.forEach(p => {
+    document.getElementById('page-' + p).classList.remove('active');
+    const nav = document.getElementById('nav-' + p);
+    if (nav) nav.classList.remove('active');
+  });
+  document.getElementById('page-' + id).classList.add('active');
+  const nav = document.getElementById('nav-' + id);
+  if (nav) nav.classList.add('active');
+
+  if (id === 'home')     renderHome();
+  if (id === 'map')      { updateMapDateSelect(); renderFieldMap(); }
+  if (id === 'history')  renderHistory();
+  if (id === 'settings') renderSettings();
+}
+
+// ===== PARSE REPORT =====
+function parseReport(text) {
+  const result = {};
+  const globalAlert = text.includes('以上');
+
+  for (const area in appData.areas) {
+    result[area] = { visited: [], green: [], alert: false, all: false };
+
+    // area名に続くブロックを抽出
+    const escaped = area.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const reg = new RegExp(escaped + '([^\\n]*)(?:\\n|$)');
+    const match = text.match(reg);
+    if (!match) continue;
+
+    const block = match[1];
+
+    if (block.includes('全部') || block.includes('全て') || block.includes('すべて')) {
+      result[area].all = true;
+      continue;
+    }
+
+    const nums = block.match(/\d+/g);
+    if (nums) {
+      result[area].visited = nums.map(n => Number(n));
+    }
+
+    // 🌱の直前の番号を green に
+    const greenMatches = block.match(/(\d+)\s*🌱/g);
+    if (greenMatches) {
+      greenMatches.forEach(m => {
+        const n = m.match(/\d+/);
+        if (n) result[area].green.push(Number(n[0]));
+      });
+    } else if (block.includes('🌱') && result[area].visited.length > 0) {
+      const last = result[area].visited[result[area].visited.length - 1];
+      result[area].green.push(last);
+    }
+  }
+
+  result.global_alert = globalAlert;
+  return result;
+}
+
+// ===== SAVE PARSED =====
+function saveParsedData(parsed, dateStr) {
+  for (const area in appData.areas) {
+    if (parsed[area]) {
+      if (!appData.areas[area].history) appData.areas[area].history = {};
+      appData.areas[area].history[dateStr] = parsed[area];
+    }
+  }
+  if (!appData.global_alert_history) appData.global_alert_history = {};
+  appData.global_alert_history[dateStr] = parsed.global_alert || false;
+  saveData();
+}
+
+// ===== COLOR LOGIC =====
+function applyColors(parsed, globalAlert) {
+  const colored = {};
+  for (const area in appData.areas) {
+    colored[area] = {};
+    const fields = appData.areas[area].fields;
+    const info = parsed[area] || {};
+
+    fields.forEach(num => {
+      let color = 'none';
+      // Priority: red > green > blue > none
+      if (globalAlert || info.alert) {
+        color = 'red';
+      } else if (info.green && info.green.includes(num)) {
+        color = 'green';
+      } else if ((info.visited && info.visited.includes(num)) || info.all) {
+        color = 'blue';
+      }
+      colored[area][num] = color;
+    });
+  }
+  return colored;
+}
+
+// ===== PROCESS REPORT =====
+function processReport() {
+  const text = document.getElementById('reportText').value.trim();
+  if (!text) { showToast('⚠️ 日報テキストを入力してください'); return; }
+
+  const parsed = parseReport(text);
+  const d = today();
+  saveParsedData(parsed, d);
+
+  // プレビュー表示
+  const previewEl = document.getElementById('preview-result');
+  const contentEl = document.getElementById('preview-content');
+  contentEl.innerHTML = '';
+
+  for (const area in appData.areas) {
+    const info = parsed[area] || {};
+    const row = document.createElement('div');
+    row.className = 'preview-area-row';
+
+    let numsText = '';
+    if (info.all) numsText = '全部 ✅';
+    else if (info.visited && info.visited.length) numsText = info.visited.join(', ') + '番';
+    else numsText = '—';
+
+    row.innerHTML = `<span class="area-nm">${area}</span><span class="preview-nums">${numsText}</span>`;
+    contentEl.appendChild(row);
+  }
+
+  if (parsed.global_alert) {
+    const alertRow = document.createElement('div');
+    alertRow.style.cssText = 'margin-top:8px;color:#c0392b;font-size:13px;font-weight:600;';
+    alertRow.textContent = '⚠️ アラートあり（以上）';
+    contentEl.appendChild(alertRow);
+  }
+
+  previewEl.style.display = 'block';
+  showToast('✅ 日報を保存しました（' + formatDate(d) + '）');
+
+  setTimeout(() => showPage('map'), 1200);
+}
+
+// ===== RENDER HOME =====
+function renderHome() {
+  const d = today();
+  document.getElementById('header-date').textContent = formatDate(d);
+
+  const alertHistory = appData.global_alert_history || {};
+  const globalAlert = alertHistory[d] || false;
+
+  const alertBanner = document.getElementById('alert-banner');
+  alertBanner.style.display = globalAlert ? 'flex' : 'none';
+
+  // 本日ステータス
+  const statusEl = document.getElementById('today-status');
+  let hasData = false;
+  let html = '';
+
+  for (const area in appData.areas) {
+    const hist = (appData.areas[area].history || {})[d];
+    if (!hist) continue;
+    hasData = true;
+
+    if (hist.all) {
+      html += `<span class="tag blue">${area} 全部</span>`;
+    } else if (hist.visited && hist.visited.length) {
+      html += `<span class="tag blue">${area} ${hist.visited.length}件</span>`;
+    }
+    if (hist.green && hist.green.length) {
+      html += `<span class="tag green">🌱 ${hist.green.join(',')}</span>`;
+    }
+  }
+
+  if (globalAlert) html += `<span class="tag red">⚠️ アラート</span>`;
+  if (!hasData) html = '<span class="no-data">日報未登録</span>';
+  statusEl.innerHTML = html;
+
+  // エリアサマリ
+  const summaryEl = document.getElementById('area-summary-list');
+  summaryEl.innerHTML = '';
+
+  for (const area in appData.areas) {
+    const hist = (appData.areas[area].history || {})[d];
+    const item = document.createElement('div');
+    item.className = 'area-summary-item';
+
+    let tagsHtml = '';
+    if (!hist) {
+      tagsHtml = '<span class="tag gray">未登録</span>';
+    } else if (hist.all) {
+      tagsHtml = '<span class="tag blue">全圃場 訪問済</span>';
+    } else if (hist.visited && hist.visited.length) {
+      const total = appData.areas[area].fields.length;
+      const pct = Math.round(hist.visited.length / total * 100);
+      tagsHtml = `<span class="tag blue">${hist.visited.length}/${total} (${pct}%)</span>`;
+    } else {
+      tagsHtml = '<span class="tag gray">訪問なし</span>';
+    }
+
+    item.innerHTML = `<span class="area-name">${area}</span><div class="area-tags">${tagsHtml}</div>`;
+    summaryEl.appendChild(item);
+  }
+}
+
+// ===== RENDER MAP =====
+function updateMapDateSelect() {
+  const sel = document.getElementById('map-date-select');
+  const dates = new Set();
+  const d = today();
+  dates.add(d);
+
+  for (const area in appData.areas) {
+    const hist = appData.areas[area].history || {};
+    Object.keys(hist).forEach(k => dates.add(k));
+  }
+
+  const sorted = Array.from(dates).sort().reverse();
+  sel.innerHTML = sorted.map(dt =>
+    `<option value="${dt}">${formatDate(dt)}${dt === d ? '（今日）' : ''}</option>`
+  ).join('');
+}
+
+function renderFieldMap() {
+  const sel = document.getElementById('map-date-select');
+  const dateStr = sel ? sel.value : today();
+  const alertHistory = appData.global_alert_history || {};
+  const globalAlert = alertHistory[dateStr] || false;
+
+  const parsed = {};
+  for (const area in appData.areas) {
+    parsed[area] = (appData.areas[area].history || {})[dateStr] || {};
+  }
+
+  const colored = applyColors(parsed, globalAlert);
+  const container = document.getElementById('field-map');
+  container.innerHTML = '';
+
+  for (const area in appData.areas) {
+    const card = document.createElement('div');
+    card.className = 'area-card';
+    if (globalAlert) card.classList.add('has-alert');
+
+    const info = parsed[area] || {};
+    const fields = appData.areas[area].fields;
+    let visitedCount = info.all ? fields.length : (info.visited ? info.visited.length : 0);
+    const total = fields.length;
+
+    card.innerHTML = `
+      <div class="area-card-header">
+        <h3>${area}</h3>
+        <span class="area-stats">${visitedCount} / ${total} 圃場</span>
+      </div>
+    `;
+
+    const grid = document.createElement('div');
+    grid.className = 'field-grid';
+
+    fields.forEach(num => {
+      const f = document.createElement('div');
+      f.className = 'field-item ' + colored[area][num];
+      f.textContent = num;
+      grid.appendChild(f);
+    });
+
+    card.appendChild(grid);
+    container.appendChild(card);
+  }
+}
+
+// ===== RENDER HISTORY =====
+function renderHistory() {
+  const body = document.getElementById('history-body');
+  body.innerHTML = '';
+
+  const dateMap = {};
+
+  for (const area in appData.areas) {
+    const hist = appData.areas[area].history || {};
+    for (const d in hist) {
+      if (!dateMap[d]) dateMap[d] = {};
+      dateMap[d][area] = hist[d];
+    }
+  }
+
+  const dates = Object.keys(dateMap).sort().reverse();
+  if (!dates.length) {
+    body.innerHTML = '<div class="history-empty">📭 履歴がまだありません<br><small>日報を入力すると記録されます</small></div>';
+    return;
+  }
+
+  dates.forEach(d => {
+    const group = document.createElement('div');
+    group.className = 'history-date-group';
+
+    const alertHistory = appData.global_alert_history || {};
+    const ga = alertHistory[d] || false;
+    const label = document.createElement('div');
+    label.className = 'history-date-label';
+    label.textContent = formatDate(d) + (ga ? ' ⚠️' : '');
+    group.appendChild(label);
+
+    for (const area in dateMap[d]) {
+      const info = dateMap[d][area];
+      const card = document.createElement('div');
+      card.className = 'history-card';
+
+      let numsText = '';
+      if (info.all) numsText = '全圃場';
+      else if (info.visited && info.visited.length) numsText = info.visited.join(', ') + ' 番';
+      else numsText = '—';
+
+      let greenText = '';
+      if (info.green && info.green.length) greenText = `　🌱 ${info.green.join(', ')}`;
+
+      card.innerHTML = `
+        <div class="history-card-row">
+          <span class="history-area-name">${area}</span>
+          <span class="tag ${info.all ? 'blue' : (info.visited && info.visited.length ? 'blue' : 'gray')}">${info.all ? '全部' : (info.visited ? info.visited.length + '件' : '0件')}</span>
+        </div>
+        <div class="history-nums">${numsText}${greenText}</div>
+      `;
+
+      card.addEventListener('click', () => {
+        document.getElementById('map-date-select').value = d;
+        showPage('map');
+      });
+
+      group.appendChild(card);
+    }
+
+    body.appendChild(group);
+  });
+}
+
+// ===== RENDER SETTINGS =====
+function renderSettings() {
+  const list = document.getElementById('area-list');
+  list.innerHTML = '';
+
+  for (const area in appData.areas) {
+    const fields = appData.areas[area].fields;
+    const card = document.createElement('div');
+    card.className = 'area-setting-card';
+    card.dataset.area = area;
+
+    const headerDiv = document.createElement('div');
+    headerDiv.className = 'area-setting-header';
+
+    const nameInput = document.createElement('input');
+    nameInput.className = 'area-name-input';
+    nameInput.value = area;
+    nameInput.dataset.origName = area;
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete-area-btn';
+    delBtn.textContent = '削除';
+    delBtn.addEventListener('click', () => {
+      if (Object.keys(appData.areas).length <= 1) {
+        showToast('⚠️ 地区は最低1つ必要です');
+        return;
+      }
+      card.remove();
+      showToast('地区を削除しました（保存ボタンで確定）');
+    });
+
+    headerDiv.appendChild(nameInput);
+    headerDiv.appendChild(delBtn);
+    card.appendChild(headerDiv);
+
+    const fieldsLabel = document.createElement('div');
+    fieldsLabel.className = 'fields-label';
+    fieldsLabel.textContent = '圃場番号';
+    card.appendChild(fieldsLabel);
+
+    const chipsDiv = document.createElement('div');
+    chipsDiv.className = 'field-chips';
+
+    fields.forEach(num => {
+      const chip = createFieldChip(num);
+      chipsDiv.appendChild(chip);
+    });
+    card.appendChild(chipsDiv);
+
+    const addRow = document.createElement('div');
+    addRow.className = 'add-field-row';
+    const addInput = document.createElement('input');
+    addInput.className = 'add-field-input';
+    addInput.type = 'number';
+    addInput.placeholder = '番号を追加';
+    addInput.min = 1;
+
+    const addBtn = document.createElement('button');
+    addBtn.className = 'add-field-btn';
+    addBtn.textContent = '追加';
+    addBtn.addEventListener('click', () => {
+      const val = parseInt(addInput.value);
+      if (isNaN(val) || val < 1) { showToast('有効な番号を入力してください'); return; }
+      const existing = Array.from(chipsDiv.querySelectorAll('.field-chip')).map(c => parseInt(c.dataset.num));
+      if (existing.includes(val)) { showToast('同じ番号がすでにあります'); return; }
+      const chip = createFieldChip(val);
+      chipsDiv.appendChild(chip);
+      addInput.value = '';
+      showToast(`${val}番 を追加しました`);
+    });
+
+    addRow.appendChild(addInput);
+    addRow.appendChild(addBtn);
+    card.appendChild(addRow);
+
+    list.appendChild(card);
+  }
+}
+
+function createFieldChip(num) {
+  const chip = document.createElement('div');
+  chip.className = 'field-chip';
+  chip.dataset.num = num;
+
+  const label = document.createElement('span');
+  label.textContent = num + '番';
+
+  const removeBtn = document.createElement('button');
+  removeBtn.className = 'remove-field';
+  removeBtn.textContent = '×';
+  removeBtn.addEventListener('click', () => chip.remove());
+
+  chip.appendChild(label);
+  chip.appendChild(removeBtn);
+  return chip;
+}
+
+function toggleAddAreaRow() {
+  const row = document.getElementById('add-area-row');
+  const input = document.getElementById('new-area-name');
+  if (row.style.display === 'none') {
+    row.style.display = 'flex';
+    input.focus();
+  } else {
+    row.style.display = 'none';
+    input.value = '';
+  }
+}
+
+function confirmAddArea() {
+  const input = document.getElementById('new-area-name');
+  const name = input.value.trim();
+  if (!name) { showToast('⚠️ 地区名を入力してください'); return; }
+  if (appData.areas[name]) { showToast('同じ地区名がすでにあります'); return; }
+  appData.areas[name] = { fields: [1, 2, 3], history: {} };
+  saveData();
+  input.value = '';
+  document.getElementById('add-area-row').style.display = 'none';
+  renderSettings();
+  showToast('「' + name + '」を追加しました');
+}
+
+function saveSettings() {
+  const list = document.getElementById('area-list');
+  const cards = list.querySelectorAll('.area-setting-card');
+  const newAreas = {};
+
+  cards.forEach(card => {
+    const nameInput = card.querySelector('.area-name-input');
+    const newName = nameInput.value.trim();
+    const origName = nameInput.dataset.origName;
+    if (!newName) return;
+
+    const chips = card.querySelectorAll('.field-chip');
+    const fields = Array.from(chips).map(c => parseInt(c.dataset.num)).filter(n => !isNaN(n));
+    fields.sort((a, b) => a - b);
+
+    const existingData = appData.areas[origName] || { history: {} };
+    newAreas[newName] = { fields, history: existingData.history || {} };
+  });
+
+  if (!Object.keys(newAreas).length) { showToast('⚠️ 地区が0件になります'); return; }
+  appData.areas = newAreas;
+  saveData();
+  showToast('✅ 設定を保存しました');
+  setTimeout(() => showPage('home'), 800);
+}
+
+// ===== INIT =====
+loadData();
+renderHome();
+</script>
+</body>
+</html>
